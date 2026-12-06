@@ -73,6 +73,23 @@ describe('BlogShowcaseSection — Componente de Vitrine da Homepage A2Max', () =
     assert.ok(html.includes('Ler matéria'));
   });
 
+  it('2b. Com 2 artigos, mostra dois cartões grandes lado a lado, sem faixa vazia', async () => {
+    const articles = [
+      makeMockShowcaseArticle({ slug: 'artigo-a', title: 'Artigo A', position: 1 }),
+      makeMockShowcaseArticle({ slug: 'artigo-b', title: 'Artigo B', position: 2 }),
+    ];
+    const element = await BlogShowcaseSection({ initialArticles: articles });
+    assert.ok(element !== null);
+    const html = renderToStaticMarkup(element);
+
+    assert.ok(html.includes('data-vitrine-layout="dupla"'));
+    assert.equal(html.split('data-vitrine-cartao="large"').length - 1, 2, 'Dois cartões grandes');
+    assert.ok(!html.includes('data-vitrine-destaque'), 'Sem o destaque largo');
+    assert.ok(!html.includes('data-vitrine-cartao="small"'), 'Sem cartão pequeno sobrando');
+    assert.equal(html.split('Em destaque').length - 1, 1, 'Selo só no primeiro');
+    assert.ok(html.indexOf('Em destaque') < html.indexOf('Artigo B'));
+  });
+
   it('3. Exibe exatamente 4 cards quando a API retorna 4 artigos, sem duplicações', async () => {
     const articles = [
       makeMockShowcaseArticle({ slug: 'artigo-1', title: 'Primeiro Artigo', position: 1 }),
@@ -90,6 +107,7 @@ describe('BlogShowcaseSection — Componente de Vitrine da Homepage A2Max', () =
     assert.ok(html.includes('Terceiro Artigo'));
     assert.ok(html.includes('Quarto Artigo'));
     assert.ok(html.includes('data-vitrine-secundarias="3"'), '1 em destaque e 3 compactas');
+    assert.equal(html.split('data-vitrine-cartao="small"').length - 1, 3, '3 cartões com capa embaixo');
     assert.equal(html.split('data-vitrine-destaque').length - 1, 1, 'Só uma matéria em destaque');
     assert.ok(html.indexOf('Primeiro Artigo') < html.indexOf('Segundo Artigo'), 'A 1ª da vitrine é o destaque');
 
