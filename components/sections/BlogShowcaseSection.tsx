@@ -84,11 +84,85 @@ function ArticleMeta({ article }: { article: PublicShowcaseArticleDTO }) {
   );
 }
 
+function ArticleCard({
+  article,
+  size,
+  badge,
+}: {
+  article: PublicShowcaseArticleDTO;
+  size: "large" | "small";
+  badge?: string;
+}) {
+  const large = size === "large";
+  return (
+    <article
+      data-vitrine-cartao={size}
+      className={`group flex h-full flex-col overflow-hidden rounded-3xl border bg-[#0F182A] transition-colors duration-300 ${
+        large
+          ? "border-[#FF8A00]/30 shadow-2xl shadow-[#FF8A00]/10 hover:border-[#FF8A00]/70"
+          : "border-white/10 hover:border-[#FF8A00]/60"
+      }`}
+    >
+      <Link
+        href={`/blog/${article.slug}`}
+        className="relative block aspect-[16/9] w-full overflow-hidden bg-[#070B14]"
+        tabIndex={-1}
+        aria-hidden="true"
+      >
+        <ArticleCover article={article} sizes={large ? "(max-width: 768px) 100vw, 50vw" : "(max-width: 768px) 100vw, 33vw"} />
+      </Link>
+      <div className={`flex flex-1 flex-col gap-4 ${large ? "p-7 sm:p-9" : "p-6"}`}>
+        {(badge || article.category?.name) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {badge && (
+              <span className="rounded-md bg-[#FF8A00] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0B1220]">
+                {badge}
+              </span>
+            )}
+            {article.category?.name && (
+              <span className="rounded-md border border-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#FF8A00]">
+                {article.category.name}
+              </span>
+            )}
+          </div>
+        )}
+        <h3
+          className={`font-bold leading-snug text-white transition-colors group-hover:text-[#FF8A00] ${
+            large ? "text-xl sm:text-2xl" : "line-clamp-3 text-lg"
+          }`}
+        >
+          <Link href={`/blog/${article.slug}`}>{article.title}</Link>
+        </h3>
+        {article.excerpt && (
+          <p
+            className={`text-sm leading-relaxed text-[#F5F3EC]/70 ${large ? "line-clamp-3 sm:text-base" : "line-clamp-2"}`}
+          >
+            {article.excerpt}
+          </p>
+        )}
+        <div className="mt-auto flex items-center justify-between gap-4 border-t border-white/10 pt-4">
+          <ArticleMeta article={article} />
+          <Link
+            href={`/blog/${article.slug}`}
+            className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#FF8A00] hover:text-[#FFA033]"
+            aria-label={`Ler matéria completa: ${article.title}`}
+          >
+            <span>Ler</span>
+            <span aria-hidden="true">&rarr;</span>
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 /**
  * BlogShowcaseSection — Server Component
  * Vitrine editorial conectada à API do A2 Organic Acquisition.
- * A 1ª matéria da vitrine ganha destaque de revista (capa grande + texto ao lado);
- * as demais (até 3) aparecem embaixo em cartões compactos.
+ * O desenho muda com a quantidade:
+ * - 1 matéria: destaque de revista (capa grande + texto ao lado);
+ * - 2 matérias: dois cartões grandes lado a lado, o 1º com o selo "Em destaque";
+ * - 3 ou 4: destaque no topo e as demais em cartões com capa, lado a lado.
  * Se não houver artigos publicados ou ocorrer falha de rede, retorna estritamente null.
  */
 export async function BlogShowcaseSection({ initialArticles }: BlogShowcaseSectionProps = {}) {
@@ -98,16 +172,17 @@ export async function BlogShowcaseSection({ initialArticles }: BlogShowcaseSecti
     return null;
   }
 
-  const [featured, ...rest] = articles.slice(0, 4);
-  const secondary = rest.slice(0, 3);
-  const secondaryGrid =
-    secondary.length === 1 ? "md:grid-cols-1" : secondary.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3";
+  const visible = articles.slice(0, 4);
+  const layout = visible.length === 2 ? "dupla" : "destaque";
+  const [featured, ...rest] = visible;
+  const secondary = layout === "dupla" ? [] : rest.slice(0, 3);
+  const secondaryGrid = secondary.length === 2 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3";
 
   return (
     <section
       id="blog-vitrine"
       aria-labelledby="blog-showcase-heading"
-      data-vitrine-layout="destaque"
+      data-vitrine-layout={layout}
       data-vitrine-secundarias={secondary.length}
       className="relative w-full overflow-hidden scroll-mt-20 border-y border-white/10 bg-[#070B14] py-20 text-white sm:py-24 lg:py-28"
     >
@@ -156,7 +231,19 @@ export async function BlogShowcaseSection({ initialArticles }: BlogShowcaseSecti
           </div>
         </div>
 
-        {/* Matéria em destaque */}
+        {layout === "dupla" ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
+            {visible.map((article, index) => (
+              <ArticleCard
+                key={article.slug}
+                article={article}
+                size="large"
+                badge={index === 0 ? "Em destaque" : undefined}
+              />
+            ))}
+          </div>
+        ) : (
+        /* Matéria em destaque */
         <article
           data-vitrine-destaque
           className="group relative grid overflow-hidden rounded-3xl border border-[#FF8A00]/30 bg-[#0F182A] shadow-2xl shadow-[#FF8A00]/10 transition-colors duration-300 hover:border-[#FF8A00]/70 xl:grid-cols-12 xl:items-center"
@@ -228,35 +315,13 @@ export async function BlogShowcaseSection({ initialArticles }: BlogShowcaseSecti
             </div>
           </div>
         </article>
+        )}
 
         {/* Demais matérias da vitrine */}
         {secondary.length > 0 && (
           <div className={`mt-8 grid grid-cols-1 gap-6 ${secondaryGrid}`}>
             {secondary.map((article) => (
-              <article
-                key={article.slug}
-                className="group flex gap-4 rounded-2xl border border-white/10 bg-[#0F182A]/80 p-4 transition-colors duration-300 hover:border-[#FF8A00]/60"
-              >
-                <Link
-                  href={`/blog/${article.slug}`}
-                  className="relative block aspect-[4/3] w-32 shrink-0 overflow-hidden rounded-xl bg-[#070B14] sm:w-40"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                >
-                  <ArticleCover article={article} sizes="160px" />
-                </Link>
-                <div className="flex min-w-0 flex-col justify-center gap-2">
-                  {article.category?.name && (
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF8A00]">
-                      {article.category.name}
-                    </span>
-                  )}
-                  <h3 className="line-clamp-3 text-sm font-bold leading-snug text-white transition-colors group-hover:text-[#FF8A00] sm:text-base">
-                    <Link href={`/blog/${article.slug}`}>{article.title}</Link>
-                  </h3>
-                  <ArticleMeta article={article} />
-                </div>
-              </article>
+              <ArticleCard key={article.slug} article={article} size="small" />
             ))}
           </div>
         )}
