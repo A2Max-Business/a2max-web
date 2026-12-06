@@ -58,7 +58,7 @@ describe('BlogShowcaseSection — Componente de Vitrine da Homepage A2Max', () =
     assert.equal(result, null, 'Componente deve retornar null quando não há artigos na vitrine');
   });
 
-  it('2. Exibe exatamente 1 card quando a API retorna 1 artigo com layout centralizado', async () => {
+  it('2. Com 1 artigo, mostra só a matéria em destaque', async () => {
     const article1 = makeMockShowcaseArticle({ slug: 'artigo-unico', title: 'Artigo Único em Destaque' });
     const element = await BlogShowcaseSection({ initialArticles: [article1] });
 
@@ -68,7 +68,9 @@ describe('BlogShowcaseSection — Componente de Vitrine da Homepage A2Max', () =
     assert.ok(html.includes('id="blog-vitrine"'));
     assert.ok(html.includes('Artigo Único em Destaque'));
     assert.ok(html.includes('/blog/artigo-unico'));
-    assert.ok(html.includes('max-w-xl mx-auto grid-cols-1'), 'Deve aplicar layout centralizado para 1 artigo');
+    assert.ok(html.includes('data-vitrine-destaque'), 'Deve mostrar a matéria em destaque');
+    assert.ok(html.includes('data-vitrine-secundarias="0"'), 'Sem cartões secundários');
+    assert.ok(html.includes('Ler matéria'));
   });
 
   it('3. Exibe exatamente 4 cards quando a API retorna 4 artigos, sem duplicações', async () => {
@@ -87,7 +89,9 @@ describe('BlogShowcaseSection — Componente de Vitrine da Homepage A2Max', () =
     assert.ok(html.includes('Segundo Artigo'));
     assert.ok(html.includes('Terceiro Artigo'));
     assert.ok(html.includes('Quarto Artigo'));
-    assert.ok(html.includes('grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'), 'Deve aplicar grid de 4 colunas');
+    assert.ok(html.includes('data-vitrine-secundarias="3"'), '1 em destaque e 3 compactas');
+    assert.equal(html.split('data-vitrine-destaque').length - 1, 1, 'Só uma matéria em destaque');
+    assert.ok(html.indexOf('Primeiro Artigo') < html.indexOf('Segundo Artigo'), 'A 1ª da vitrine é o destaque');
 
     for (const art of articles) {
       assert.ok(html.includes(`/blog/${art.slug}`));
