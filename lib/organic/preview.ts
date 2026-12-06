@@ -25,7 +25,7 @@ function base64UrlDecode(str: string): string {
 export function verifyConsumerPreviewToken(
   token: string | null | undefined,
   expectedPublicationId: string,
-  secret: string = process.env.A2_ORGANIC_PREVIEW_SECRET || 'a2-organic-preview-shared-hmac-secret-key-2026'
+  secret: string | undefined = process.env.A2_ORGANIC_PREVIEW_SECRET?.trim() || undefined
 ): PreviewVerificationResult {
   if (!token || typeof token !== 'string') {
     return {
@@ -46,24 +46,27 @@ export function verifyConsumerPreviewToken(
 
   const [encodedPayload, signature] = parts;
 
-  // Recompute signature
-  const expectedSignature = crypto
-    .createHmac('sha256', secret)
-    .update(encodedPayload)
-    .digest('base64url');
+  // Sem segredo local, a assinatura fica a cargo do Organic, que recusa o token
+  // adulterado ao entregar o rascunho. Aqui só se conferem formato, validade e site.
+  if (secret) {
+    const expectedSignature = crypto
+      .createHmac('sha256', secret)
+      .update(encodedPayload)
+      .digest('base64url');
 
-  const sigBuffer = Buffer.from(signature);
-  const expectedSigBuffer = Buffer.from(expectedSignature);
+    const sigBuffer = Buffer.from(signature);
+    const expectedSigBuffer = Buffer.from(expectedSignature);
 
-  if (
-    sigBuffer.length !== expectedSigBuffer.length ||
-    !crypto.timingSafeEqual(sigBuffer, expectedSigBuffer)
-  ) {
-    return {
-      valid: false,
-      code: 'INVALID_SIGNATURE',
-      error: 'Assinatura criptográfica do token de preview inválida ou adulterada.',
-    };
+    if (
+      sigBuffer.length !== expectedSigBuffer.length ||
+      !crypto.timingSafeEqual(sigBuffer, expectedSigBuffer)
+    ) {
+      return {
+        valid: false,
+        code: 'INVALID_SIGNATURE',
+        error: 'Assinatura criptográfica do token de preview inválida ou adulterada.',
+      };
+    }
   }
 
   let payload: PreviewTokenPayload;

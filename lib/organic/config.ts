@@ -87,7 +87,9 @@ export function validateOrganicConfig(
 
   // Normalize baseUrl removing trailing slash
   const apiUrl = rawUrl.replace(/\/+$/, '');
-  const previewSecret = env.A2_ORGANIC_PREVIEW_SECRET?.trim() || 'a2-organic-preview-shared-hmac-secret-key-2026';
+  // Opcional: a assinatura do token é sempre conferida pelo Organic ao entregar o rascunho.
+  // Com o segredo aqui também, o site recusa um token adulterado antes de chamar o Organic.
+  const previewSecret = env.A2_ORGANIC_PREVIEW_SECRET?.trim() || undefined;
 
   return {
     apiUrl,

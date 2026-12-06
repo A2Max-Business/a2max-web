@@ -274,3 +274,30 @@ test('Consumer Preview Token Verification & Scoping', async (t) => {
   });
 });
 
+
+test('Sem segredo local: confere formato, validade e site; a assinatura fica com o Organic', () => {
+  const now = Math.floor(Date.now() / 1000);
+  const base = { tenantId: 'a2', contentId: 'c1', slug: 's', iat: now };
+  const ok = createSignedTestToken({ ...base, publicationId: 'a2max', exp: now + 900 }, 'segredo-do-organic');
+  assert.equal(verifyConsumerPreviewToken(ok, 'a2max', undefined).valid, true);
+
+  const expired = createSignedTestToken({ ...base, publicationId: 'a2max', exp: now - 60 });
+  const r1 = verifyConsumerPreviewToken(expired, 'a2max', undefined);
+  assert.equal(r1.valid, false);
+  if (!r1.valid) assert.equal(r1.code, 'EXPIRED');
+
+  const otherSite = createSignedTestToken({ ...base, publicationId: 'a2tickets360', exp: now + 900 });
+  const r2 = verifyConsumerPreviewToken(otherSite, 'a2max', undefined);
+  assert.equal(r2.valid, false);
+  if (!r2.valid) assert.equal(r2.code, 'PUBLICATION_MISMATCH');
+});
+
+test('Config não traz mais segredo de preview embutido', () => {
+  const cfg = validateOrganicConfig({
+    NODE_ENV: 'production',
+    A2_ORGANIC_API_URL: 'https://revista.a2max.com.br',
+    A2_ORGANIC_PUBLICATION_ID: 'a2max',
+    A2_ORGANIC_INSTALLATION_KEY: 'inst-a2max-web',
+  });
+  assert.equal(cfg.previewSecret, undefined);
+});

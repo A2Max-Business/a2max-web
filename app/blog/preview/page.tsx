@@ -59,8 +59,10 @@ export default async function BlogPreviewPage({ searchParams }: PreviewPageProps
   const { token, contentId, returnUrl } = await searchParams;
 
   const config = validateOrganicConfig();
-  const defaultEditorUrl = `http://localhost:3000/control/content/${contentId || ""}`;
-  const editorUrl = returnUrl || defaultEditorUrl;
+  // O botão de voltar só leva para a Central de Controle do próprio Organic.
+  const defaultEditorUrl = `${config.apiUrl}/control/content/${encodeURIComponent(contentId || "")}`;
+  const editorUrl =
+    returnUrl && returnUrl.startsWith(`${config.apiUrl}/control`) ? returnUrl : defaultEditorUrl;
 
   // 1. Validate Token Cryptographically & Check Publication Scoping
   const verification = verifyConsumerPreviewToken(
