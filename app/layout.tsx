@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
+import Script from "next/script";
 import { getSiteOrigin, DEFAULT_OG_IMAGE, getRobotsMetadata } from "@/lib/organic";
 import "./globals.css";
 
@@ -10,6 +11,9 @@ const poppins = Poppins({
 });
 
 const origin = getSiteOrigin();
+
+// Google Analytics 4 do site A2Max (o ID de medição é público).
+const GA4_ID = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID || "G-VW9FLHHTJL";
 
 export const metadata: Metadata = {
   metadataBase: new URL(origin),
@@ -58,6 +62,17 @@ export default function RootLayout({
     <html lang="pt-BR">
       <body className={`${poppins.variable} font-sans`}>
         {children}
+        {GA4_ID && (
+          <>
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`} strategy="afterInteractive" />
+            <Script id="ga4-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${GA4_ID}');`}
+            </Script>
+          </>
+        )}
       </body>
     </html>
   );
